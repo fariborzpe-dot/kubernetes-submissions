@@ -1,0 +1,39 @@
+# 4.6: a single NATS server for the project namespace (the course also allows the official Helm chart:
+#   helm install my-nats nats/nats -n project ; then set NATS_URL to nats://my-nats:4222).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: project
+  name: nats-dep
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nats
+  template:
+    metadata:
+      labels:
+        app: nats
+    spec:
+      containers:
+        - name: nats
+          image: nats:2-alpine
+          ports:
+            - containerPort: 4222
+          resources:
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: project
+  name: nats-svc
+spec:
+  type: ClusterIP
+  selector:
+    app: nats
+  ports:
+    - port: 4222
+      targetPort: 4222

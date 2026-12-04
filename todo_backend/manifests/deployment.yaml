@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: todo-backend
-          image: todo-backend:4.5
+          image: todo-backend:4.6
           imagePullPolicy: IfNotPresent
           # 4.2: readiness (send traffic only when healthy) and liveness (restart when broken)
           readinessProbe:
@@ -62,6 +62,11 @@ spec:
                 configMapKeyRef:
                   name: project-config
                   key: PGDATABASE
+            - name: NATS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: project-config
+                  key: NATS_URL
             - name: PGPASSWORD
               valueFrom:
                 secretKeyRef:

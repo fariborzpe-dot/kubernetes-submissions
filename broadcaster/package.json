@@ -1,0 +1,9 @@
+{
+  "name": "broadcaster",
+  "version": "4.6.0",
+  "private": true,
+  "main": "index.js",
+  "dependencies": {
+    "nats": "^2.29.3"
+  }
+}

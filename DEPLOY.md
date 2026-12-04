@@ -45,6 +45,7 @@ k3d image import todo-backend:2.2
 | 4.3 | nothing to build | see monitoring/4.3-prometheus-query.md | the query returns the number of StatefulSet pods; screenshot |
 | 4.4 | install Argo Rollouts (command in rollouts/ping-pong-rollout.yaml); delete the ping-pong Deployment | `kubectl apply -f rollouts/` then change the image tag to trigger an update | `kubectl argo rollouts get rollout ping-pong-rollout -n exercises --watch`: the canary passes; with a very low limit it is aborted and rolled back |
 | 4.5 | build todo-app:4.5 and todo-backend:4.5 (`docker build -t todo-app:4.5 todo_app`, same for todo_backend) and load them into the cluster | `kubectl apply -f todo_backend/manifests/ -f todo_app/manifests/` | open the app: each todo has a "Mark as done" button and moves to the Done list. Backend: `PUT /todos/<id>` with `{"done":true}` (tested with Docker and Postgres 18 on 4 Dec) |
+| 4.6 | build todo-backend:4.6 and broadcaster:4.6 (`docker build -t broadcaster:4.6 broadcaster`); copy broadcaster/manifests/webhook-secret.example.yaml to webhook-secret.yaml with your own chat webhook URL (your step: create the webhook in Discord/Slack/Telegram) | `kubectl apply -f project/configmap.yaml -f project/nats.yaml -f todo_backend/manifests/ -f broadcaster/manifests/` | add or finish a todo: one chat message per event although 6 broadcaster pods run (tested 4 Dec with Docker: 5 events gave exactly 5 webhook calls spread over 6 replicas) |
 
 After each exercise works on your Mac:
 - Make a GitHub release whose tag is the exercise number (e.g. `1.1`).

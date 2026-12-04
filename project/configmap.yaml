@@ -16,3 +16,5 @@ data:
   PGPORT: "5432"
   PGUSER: "postgres"
   PGDATABASE: "postgres"
+  # 4.6: message broker for the backend and the broadcaster
+  NATS_URL: "nats://nats-svc:4222"

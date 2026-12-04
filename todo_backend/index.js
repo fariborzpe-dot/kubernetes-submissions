@@ -1,12 +1,34 @@
-// Todo backend (exercises 2.8, 2.10 and 4.5): todos are stored in Postgres.
+// Todo backend (exercises 2.8, 2.10, 4.5 and 4.6): todos are stored in Postgres.
 // Settings come from env (ConfigMap project-config + Secret project-db-secret):
 //   PORT, MAX_TODO_LENGTH, and PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE for the "pg" library.
 const http = require('http')
 const { Pool } = require('pg')
+const { connect, JSONCodec } = require('nats')
 
 const port = process.env.PORT
 const maxLength = Number(process.env.MAX_TODO_LENGTH)
 const pool = new Pool()
+
+// 4.6: every created or updated todo is published to NATS (subject "todos").
+// NATS_URL comes from the ConfigMap; if NATS is down the API still works.
+const jc = JSONCodec()
+let nc = null
+const connectNats = async () => {
+  if (!process.env.NATS_URL) return
+  for (;;) {
+    try {
+      nc = await connect({ servers: process.env.NATS_URL })
+      console.log('Connected to NATS')
+      return
+    } catch (err) {
+      console.log('NATS not ready yet, retrying in 3 s:', err.message)
+      await new Promise((r) => setTimeout(r, 3000))
+    }
+  }
+}
+const publish = (action, todo) => {
+  if (nc) nc.publish('todos', jc.encode({ action, todo }))
+}
 
 // Create the table (and two starter todos on first run). Retries while the DB starts.
 const initDb = async () => {
@@ -70,6 +92,7 @@ http.createServer(async (req, res) => {
       // Parameterised query ($1): the text can never be run as SQL.
       const { rows } = await pool.query('INSERT INTO todos (text) VALUES ($1) RETURNING id, text, done', [text])
       log(`TODO CREATED id=${rows[0].id}: ${text}`)
+      publish('created', rows[0])
       return send(res, 201, rows[0])
     }
     // 4.5: PUT /todos/<id> with {"done": true|false} (done defaults to true).
@@ -81,6 +104,7 @@ http.createServer(async (req, res) => {
       const { rows } = await pool.query('UPDATE todos SET done = $1 WHERE id = $2 RETURNING id, text, done', [done, Number(m[1])])
       if (!rows.length) return send(res, 404, { error: 'todo not found' })
       log(`TODO UPDATED id=${rows[0].id} done=${rows[0].done}`)
+      publish('updated', rows[0])
       return send(res, 200, rows[0])
     }
     res.writeHead(404); res.end()
@@ -91,3 +115,4 @@ http.createServer(async (req, res) => {
 }).listen(port, () => console.log(`todo-backend started in port ${port}`))
 
 initDb()
+connectNats()

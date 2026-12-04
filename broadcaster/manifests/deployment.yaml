@@ -1,0 +1,36 @@
+# 4.6: six replicas in one NATS queue group: every todo message is sent to the chat exactly once.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: project
+  name: broadcaster-dep
+spec:
+  replicas: 6
+  selector:
+    matchLabels:
+      app: broadcaster
+  template:
+    metadata:
+      labels:
+        app: broadcaster
+    spec:
+      containers:
+        - name: broadcaster
+          image: broadcaster:4.6
+          imagePullPolicy: IfNotPresent
+          resources:
+            limits:
+              cpu: "50m"
+              memory: "64Mi"
+          env:
+            - name: NATS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: project-config
+                  key: NATS_URL
+            - name: WEBHOOK_URL
+              valueFrom:
+                secretKeyRef:
+                  name: broadcaster-webhook
+                  key: WEBHOOK_URL
+                  optional: true
