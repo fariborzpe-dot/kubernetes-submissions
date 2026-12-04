@@ -1,0 +1,13 @@
+# Exercise 3.2: kubectl apply -k gke/3.2
+resources:
+  - ../base-exercises
+  - ingress.yaml
+patches:
+  # GKE's classic Ingress routes to NodePort services.
+  - target:
+      kind: Service
+      name: (log-output-svc|ping-pong-svc)
+    patch: |-
+      - op: replace
+        path: /spec/type
+        value: NodePort

@@ -1,0 +1,25 @@
+# Exercise 3.2: Log output and Ping-pong on GKE behind one Ingress.
+# GKE Ingress needs NodePort (or NEG) services and a 200 answer on "/" from every backend.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  namespace: exercises
+  name: dwk-ingress
+spec:
+  rules:
+    - http:
+        paths:
+          - path: /pingpong
+            pathType: Prefix
+            backend:
+              service:
+                name: ping-pong-svc
+                port:
+                  number: 2346
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: log-output-svc
+                port:
+                  number: 2345
