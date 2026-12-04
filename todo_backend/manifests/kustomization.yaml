@@ -1,0 +1,5 @@
+# Kustomize component used by gitops/ (4.8). Plain kubectl apply -f still works on the files.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml

@@ -1,0 +1,59 @@
+# 4.8: GitOps for the project. A commit to main that changes project code builds the four images,
+# pushes them to Docker Hub, writes the new tags into gitops/project/base/kustomization.yaml and
+# commits that file. Argo CD (argocd/project-app.yaml) then updates the cluster.
+# Needs repository secrets (yours): DOCKERHUB_USERNAME and DOCKERHUB_TOKEN.
+name: Project GitOps
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "todo_app/*.js"
+      - "todo_app/Dockerfile"
+      - "todo_backend/*.js"
+      - "todo_backend/package*.json"
+      - "todo_backend/Dockerfile"
+      - "todo_cron/*.sh"
+      - "todo_cron/Dockerfile"
+      - "broadcaster/*.js"
+      - "broadcaster/package*.json"
+      - "broadcaster/Dockerfile"
+      - ".github/workflows/project-gitops.yaml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push images (tag = commit sha)
+        run: |
+          for app in todo_app todo_backend todo_cron broadcaster; do
+            name=$(echo $app | tr _ -)
+            image=${{ secrets.DOCKERHUB_USERNAME }}/$name:${GITHUB_SHA}
+            docker build --tag $image ./$app
+            docker push $image
+          done
+
+      - uses: imranismail/setup-kustomize@v2
+
+      - name: Point the base at the new images
+        working-directory: gitops/project/base
+        run: |
+          for name in todo-app todo-backend todo-cron broadcaster; do
+            kustomize edit set image $name=${{ secrets.DOCKERHUB_USERNAME }}/$name:${GITHUB_SHA}
+          done
+
+      # Only gitops/ changes in this commit, which is outside the trigger paths, so it does not loop.
+      - uses: EndBug/add-and-commit@v9
+        with:
+          add: "gitops/project/base/kustomization.yaml"
+          message: "Project: new images ${{ github.sha }}"

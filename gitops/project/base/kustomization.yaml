@@ -1,0 +1,21 @@
+# 4.8: the whole project as one Kustomize base that Argo CD deploys from the main branch.
+# Secrets are NOT here (database password, webhook URL): apply them yourself once with
+#   kubectl apply -f project/db-secret.yaml -f broadcaster/manifests/webhook-secret.yaml
+# The GitHub workflow project-gitops.yaml rewrites the image tags below on each commit.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../project
+  - ../../../todo_app/manifests
+  - ../../../todo_backend/manifests
+  - ../../../todo_cron/manifests
+  - ../../../broadcaster/manifests
+images:
+  - name: todo-app
+    newTag: "4.5"
+  - name: todo-backend
+    newTag: "4.6"
+  - name: todo-cron
+    newTag: "2.9"
+  - name: broadcaster
+    newTag: "4.6"
