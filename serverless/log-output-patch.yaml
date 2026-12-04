@@ -1,0 +1,10 @@
+# 5.7: point the log output reader at the Knative ping-pong service.
+# kubectl patch -n exercises deployment log-output-dep --patch-file serverless/log-output-patch.yaml
+spec:
+  template:
+    spec:
+      containers:
+        - name: log-reader
+          env:
+            - name: PINGPONG_URL
+              value: http://ping-pong.exercises.svc.cluster.local/pings

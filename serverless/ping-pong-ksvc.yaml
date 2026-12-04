@@ -1,0 +1,38 @@
+# 5.7: Ping-pong as a Knative Service (serverless): Knative scales it to zero when idle
+# and starts it on the first request. Delete the old ping-pong Deployment and Service first:
+#   kubectl delete -n exercises deployment ping-pong-dep service ping-pong-svc
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  namespace: exercises
+  name: ping-pong
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/min-scale: "0"
+    spec:
+      containers:
+        - image: ping-pong:4.1
+          imagePullPolicy: IfNotPresent
+          # Knative sets PORT itself from containerPort, so PORT is not set here.
+          ports:
+            - containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /healthz
+          env:
+            # Fully qualified names, as the course tip says, avoid host-routing issues in Knative.
+            - name: PGHOST
+              value: postgres-svc.exercises.svc.cluster.local
+            - name: PGPORT
+              value: "5432"
+            - name: PGUSER
+              value: postgres
+            - name: PGDATABASE
+              value: postgres
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD

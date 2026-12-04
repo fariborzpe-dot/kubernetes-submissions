@@ -54,6 +54,11 @@ k3d image import todo-backend:2.2
 | 5.2 | install istioctl and Istio ambient on a k3d cluster without Traefik (all steps in istio/5.2-ISTIO-SETUP.md) | Bookinfo sample + Kiali (Prometheus URL set in kiali.yaml) | follow the getting-started steps until Clean up; screenshot of Kiali |
 | 5.3 | `kubectl label namespace exercises istio.io/dataplane-mode=ambient`; `istioctl waypoint apply -n exercises --enroll-namespace --wait`; build greeter:5.3 and log-output-reader:5.3 | `kubectl apply -f greeter/manifests/ -f log_output/manifests/deployment.yaml` | log output shows "greetings: hello from v1" about 75% of the time, v2 about 25%; Kiali shows the split (reader + greeter tested locally 4 Dec) |
 | 5.4 | nothing to build (public curl and nginx images) | `kubectl apply -f wikipedia/manifests/wikipedia.yaml` | `kubectl port-forward -n exercises svc/wikipedia-svc 8081:2350`: the Kubernetes article first, a random article after 5-15 minutes (`kubectl logs deploy/wikipedia -c random-page -n exercises`) |
+| 5.5 | read and edit serverless/5.5-PLATFORM-COMPARISON-DRAFT.md (your opinion piece) | submit the bullet points | - |
+| 5.6 | new k3d cluster and Knative Serving + Kourier + sslip.io (steps in serverless/5.6-KNATIVE-STEPS.md) | try hello, autoscaling, traffic splitting | `kubectl get pods -n knative-serving` all Running; curl with the Host header answers |
+| 5.7 | delete the old ping-pong Deployment and Service | `kubectl apply -f serverless/ping-pong-ksvc.yaml` then `kubectl patch -n exercises deployment log-output-dep --patch-file serverless/log-output-patch.yaml` | `kubectl get ksvc -n exercises` shows ping-pong Ready; the log output page shows the pong count; ping-pong scales to zero when idle |
+| 5.8 | circle the logos on the CNCF landscape picture; add your outside-the-course lines to serverless/5.8-LANDSCAPE-DRAFT.md | submit the picture and list | - |
+| 5.9 | - | submit your repository URL | - |
 
 After each exercise works on your Mac:
 - Make a GitHub release whose tag is the exercise number (e.g. `1.1`).
