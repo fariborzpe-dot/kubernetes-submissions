@@ -19,13 +19,39 @@ spec:
             claimName: project-claim
       containers:
         - name: todo-app
-          image: todo-app:2.2
+          image: todo-app:2.6
           imagePullPolicy: IfNotPresent
           env:
             - name: PORT
-              value: "3000"
+              valueFrom:
+                configMapKeyRef:
+                  name: project-config
+                  key: TODO_APP_PORT
+            - name: TODO_BACKEND_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: project-config
+                  key: TODO_BACKEND_URL
             - name: IMAGE_DIR
-              value: /usr/src/app/cache/todo-image
+              valueFrom:
+                configMapKeyRef:
+                  name: project-config
+                  key: IMAGE_DIR
+            - name: IMAGE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: project-config
+                  key: IMAGE_URL
+            - name: IMAGE_TTL_MS
+              valueFrom:
+                configMapKeyRef:
+                  name: project-config
+                  key: IMAGE_TTL_MS
+            - name: MAX_TODO_LENGTH
+              valueFrom:
+                configMapKeyRef:
+                  name: project-config
+                  key: MAX_TODO_LENGTH
           volumeMounts:
             - name: image-cache
               mountPath: /usr/src/app/cache

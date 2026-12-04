@@ -3,11 +3,13 @@ const fs = require('fs')
 const path = require('path')
 const https = require('https')
 
-const port = process.env.PORT || 3000
-const cacheDir = process.env.IMAGE_DIR || '/usr/src/app/cache'
+const port = process.env.PORT
+const cacheDir = process.env.IMAGE_DIR
 const imagePath = path.join(cacheDir, 'image.jpg')
 const metaPath = path.join(cacheDir, 'meta.json')
-const TEN_MIN = 10 * 60 * 1000
+const IMAGE_TTL_MS = Number(process.env.IMAGE_TTL_MS)
+const imageUrl = process.env.IMAGE_URL
+const maxLength = process.env.MAX_TODO_LENGTH
 fs.mkdirSync(cacheDir, { recursive: true })
 
 const readMeta = () => { try { return JSON.parse(fs.readFileSync(metaPath, 'utf8')) } catch { return { fetchedAt: 0, servedAfterExpiry: false } } }
@@ -25,18 +27,18 @@ const download = (url, dest) => new Promise((resolve, reject) => {
   }).on('error', reject)
 })
 
-// Keep the image for 10 minutes; after expiry serve the old one once more, then fetch a new one.
+// Keep the image for IMAGE_TTL_MS (10 minutes in the ConfigMap); after expiry serve the old one once more, then fetch a new one.
 const ensureImage = async () => {
   const meta = readMeta()
   const exists = fs.existsSync(imagePath)
-  const expired = Date.now() - meta.fetchedAt > TEN_MIN
+  const expired = Date.now() - meta.fetchedAt > IMAGE_TTL_MS
   if (exists && !expired) return
   if (exists && expired && !meta.servedAfterExpiry) {
     fs.writeFileSync(metaPath, JSON.stringify({ ...meta, servedAfterExpiry: true }))
     return
   }
   try {
-    await download('https://picsum.photos/1200', imagePath + '.tmp')
+    await download(imageUrl, imagePath + '.tmp')
     fs.renameSync(imagePath + '.tmp', imagePath)
     fs.writeFileSync(metaPath, JSON.stringify({ fetchedAt: Date.now(), servedAfterExpiry: false }))
   } catch (e) {
@@ -44,7 +46,7 @@ const ensureImage = async () => {
   }
 }
 
-const backend = process.env.TODO_BACKEND_URL || 'http://todo-backend-svc:2348/todos'
+const backend = process.env.TODO_BACKEND_URL
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
 const page = (todos) => `<!DOCTYPE html>
@@ -53,7 +55,7 @@ const page = (todos) => `<!DOCTYPE html>
   <h1>The project App</h1>
   <img src="/image" alt="random" style="max-width:600px"/>
   <form method="POST" action="/todos">
-    <input name="todo" maxlength="140" placeholder="max 140 characters" required/>
+    <input name="todo" maxlength="${maxLength}" placeholder="max ${maxLength} characters" required/>
     <button type="submit">Send</button>
   </form>
   <ul>${todos.map((t) => `<li>${esc(t.text)}</li>`).join('')}</ul>
