@@ -1,0 +1,68 @@
+# Exercises 3.6 and 3.7: every push builds the project images and deploys them to GKE.
+# main -> namespace "project"; any other branch -> a namespace named after the branch.
+# Needs these GitHub repository secrets (yours): GKE_SA_KEY (JSON key of a deploy service account)
+# and GKE_PROJECT (your project id). Cluster name and zone are set below.
+name: Deploy project to GKE
+
+on:
+  push:
+    paths:
+      - "todo_app/**"
+      - "todo_backend/**"
+      - "todo_cron/**"
+      - "gke/project/**"
+      - ".github/workflows/project-deploy.yaml"
+
+env:
+  PROJECT_ID: ${{ secrets.GKE_PROJECT }}
+  GKE_CLUSTER: dwk-cluster
+  GKE_ZONE: europe-north1-b
+  REGISTRY: europe-north1-docker.pkg.dev
+  BRANCH: ${{ github.ref_name }}
+
+jobs:
+  build-publish-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GKE_SA_KEY }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - run: gcloud --quiet auth configure-docker $REGISTRY
+
+      - uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ env.GKE_CLUSTER }}
+          location: ${{ env.GKE_ZONE }}
+
+      # Images are tagged with branch + commit so every deploy is traceable.
+      - name: Build and push images
+        run: |
+          for app in todo_app todo_backend todo_cron; do
+            name=$(echo $app | tr _ -)
+            image=$REGISTRY/$PROJECT_ID/dwk/$name:$BRANCH-$GITHUB_SHA
+            docker build --tag $image ./$app
+            docker push $image
+          done
+
+      - uses: imranismail/setup-kustomize@v2
+
+      # 3.7: namespace from the branch name (main keeps "project").
+      - name: Deploy
+        working-directory: gke/project
+        run: |
+          NAMESPACE=project
+          if [ "$BRANCH" != "main" ]; then NAMESPACE=$BRANCH; fi
+          kustomize edit set namespace $NAMESPACE
+          for name in todo-app todo-backend todo-cron; do
+            kustomize edit set image $name=$REGISTRY/$PROJECT_ID/dwk/$name:$BRANCH-$GITHUB_SHA
+          done
+          # (kustomize also renames the Namespace object itself to $NAMESPACE)
+          sed -i "s/PROJECT_ID/$PROJECT_ID/g" kustomization.yaml backup-cronjob.yaml
+          kustomize build . | kubectl apply -f -
+          kubectl rollout status deployment todo-app-dep -n $NAMESPACE
+          kubectl get services -o wide -n $NAMESPACE

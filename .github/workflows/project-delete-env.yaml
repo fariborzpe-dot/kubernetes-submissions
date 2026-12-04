@@ -1,0 +1,29 @@
+# Exercise 3.8: deleting a branch deletes its environment (its namespace and everything in it).
+# The main branch environment ("project") is never deleted by this workflow.
+name: Delete branch environment
+
+on:
+  delete
+
+env:
+  GKE_CLUSTER: dwk-cluster
+  GKE_ZONE: europe-north1-b
+
+jobs:
+  delete-environment:
+    if: github.event.ref_type == 'branch' && github.event.ref != 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GKE_SA_KEY }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ env.GKE_CLUSTER }}
+          location: ${{ env.GKE_ZONE }}
+
+      - name: Delete namespace
+        run: kubectl delete namespace "${{ github.event.ref }}" --ignore-not-found
