@@ -42,6 +42,7 @@ k3d image import todo-backend:2.2
 | 2.10 | build todo-backend:2.10 | `kubectl apply -f todo_backend/manifests/`; install Grafana + Loki with Helm as in the course section "Monitoring" | send a too-long todo: first `kubectl port-forward -n project svc/todo-backend-svc 2348:2348`, then in a second terminal `curl -X POST -d '{"text":"<150 characters>"}' localhost:2348/todos`; in Grafana Explore pick Loki and search `{namespace="project"} \|= "TODO REFUSED"`; take a screenshot for the release |
 | 4.1 | build ping-pong:4.1 and log-output-reader:4.1 | apply everything except postgres_exercises/statefulset.yaml first: `kubectl apply -f ping_pong/manifests/ -f log_output/manifests/`; then `kubectl apply -f postgres_exercises/` | `kubectl get po -n exercises`: first 0/1 and 1/2, after the database 1/1 and 2/2 |
 | 4.2 | build todo-app:4.2 and todo-backend:4.2 | `kubectl apply -f todo_backend/manifests/ -f todo_app/manifests/` | press "Break the app"; within about 30 s `kubectl get po -n project` shows a restart and the app works again |
+| 4.3 | nothing to build | see monitoring/4.3-prometheus-query.md | the query returns the number of StatefulSet pods; screenshot |
 
 After each exercise works on your Mac:
 - Make a GitHub release whose tag is the exercise number (e.g. `1.1`).
