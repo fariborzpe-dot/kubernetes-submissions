@@ -9,6 +9,10 @@ fs.mkdirSync(dir, { recursive: true })
 let counter = Number((() => { try { return fs.readFileSync(file, 'utf8') } catch { return '0' } })()) || 0
 
 http.createServer((req, res) => {
+  if (req.url === '/pings') {
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    return res.end(JSON.stringify({ pongs: counter }))
+  }
   if (req.url.startsWith('/pingpong')) {
     res.writeHead(200, { 'Content-Type': 'text/plain' })
     res.end(`pong ${counter}\n`)

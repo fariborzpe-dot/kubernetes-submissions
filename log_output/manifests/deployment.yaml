@@ -15,9 +15,6 @@ spec:
       volumes:
         - name: shared-log
           emptyDir: {}
-        - name: shared-data
-          persistentVolumeClaim:
-            claimName: shared-claim
       containers:
         - name: log-writer
           image: log-output-writer:1.10
@@ -29,17 +26,15 @@ spec:
             - name: shared-log
               mountPath: /usr/src/app/files
         - name: log-reader
-          image: log-output-reader:1.11
+          image: log-output-reader:2.1
           imagePullPolicy: IfNotPresent
           env:
             - name: PORT
               value: "3000"
+            - name: PINGPONG_URL
+              value: http://ping-pong-svc:2346/pings
             - name: SHARED_DIR
               value: /usr/src/app/files
-            - name: PONG_DIR
-              value: /usr/src/app/data
           volumeMounts:
             - name: shared-log
               mountPath: /usr/src/app/files
-            - name: shared-data
-              mountPath: /usr/src/app/data
