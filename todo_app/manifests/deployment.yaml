@@ -1,6 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  namespace: project
   name: todo-app-dep
 spec:
   replicas: 1
@@ -15,7 +16,7 @@ spec:
       volumes:
         - name: image-cache
           persistentVolumeClaim:
-            claimName: shared-claim
+            claimName: project-claim
       containers:
         - name: todo-app
           image: todo-app:2.2
