@@ -44,11 +44,18 @@ const ensureImage = async () => {
   }
 }
 
+const todos = ['Learn JavaScript', 'Learn React', 'Build a project']
+
 const page = () => `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>The project App</title></head>
 <body>
   <h1>The project App</h1>
   <img src="/image" alt="random" style="max-width:600px"/>
+  <form onsubmit="return false">
+    <input id="todo" maxlength="140" placeholder="max 140 characters"/>
+    <button type="submit">Send</button>
+  </form>
+  <ul>${todos.map((t) => `<li>${t}</li>`).join('')}</ul>
   <p>DevOps with Kubernetes 2026</p>
 </body></html>`
 
