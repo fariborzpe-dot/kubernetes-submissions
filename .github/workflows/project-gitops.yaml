@@ -1,10 +1,11 @@
-# 4.8/4.9: GitOps for the project.
+# 4.8-4.10: GitOps for the project, with code and configuration in separate repositories (4.10).
 # - A commit to main that changes project code builds the four images and writes their tags into
-#   gitops/project/overlays/staging  -> Argo CD deploys it to the "staging" namespace.
-# - Pushing a tag (for example v1.0) builds the images of that commit and writes their tags into
-#   gitops/project/overlays/production -> Argo CD deploys it to the "production" namespace.
-# The tag commit is written back to main, because Argo CD follows main for both environments.
-# Needs repository secrets (yours): DOCKERHUB_USERNAME and DOCKERHUB_TOKEN.
+#   overlays/staging of the CONFIGURATION repository -> Argo CD deploys namespace "staging".
+# - A pushed tag (for example v1.0) does the same into overlays/production -> namespace "production".
+# The configuration repository is made with config_repo/make-config-repo.sh (see config_repo/README.md).
+# Needs (yours): repository secrets DOCKERHUB_USERNAME, DOCKERHUB_TOKEN and CONFIG_REPO_TOKEN
+# (a fine-grained GitHub token with write access to the config repo), and a repository variable
+# CONFIG_REPO, for example YOUR-GITHUB-USER/project-config.
 name: Project GitOps
 
 on:
@@ -24,24 +25,23 @@ on:
       - "broadcaster/Dockerfile"
       - ".github/workflows/project-gitops.yaml"
 
-permissions:
-  contents: write
-
 jobs:
   build-publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the code being released
+        uses: actions/checkout@v4
+
+      - name: Check out the configuration repository
+        uses: actions/checkout@v4
         with:
-          ref: main   # always commit the new tags to main (also for tag pushes)
+          repository: ${{ vars.CONFIG_REPO }}
+          token: ${{ secrets.CONFIG_REPO_TOKEN }}
+          path: config
 
       - name: Choose the environment
         run: |
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then echo "ENV=production" >> $GITHUB_ENV; else echo "ENV=staging" >> $GITHUB_ENV; fi
-          echo "TAG=${GITHUB_SHA}" >> $GITHUB_ENV
-
-      - name: Check out the commit being released
-        run: git fetch --depth=1 origin ${GITHUB_SHA} && git worktree add /tmp/src ${GITHUB_SHA}
 
       - uses: docker/login-action@v3
         with:
@@ -53,21 +53,24 @@ jobs:
           for app in todo_app todo_backend todo_cron broadcaster; do
             name=$(echo $app | tr _ -)
             image=${{ secrets.DOCKERHUB_USERNAME }}/$name:${GITHUB_SHA}
-            docker build --tag $image /tmp/src/$app
+            docker build --tag $image ./$app
             docker push $image
           done
 
       - uses: imranismail/setup-kustomize@v2
 
       - name: Point the environment at the new images
-        working-directory: gitops/project/overlays/${{ env.ENV }}
+        working-directory: config/overlays/${{ env.ENV }}
         run: |
           for name in todo-app todo-backend todo-cron broadcaster; do
             kustomize edit set image $name=${{ secrets.DOCKERHUB_USERNAME }}/$name:${GITHUB_SHA}
           done
 
-      # Only gitops/ changes in this commit, which is outside the trigger paths, so it does not loop.
-      - uses: EndBug/add-and-commit@v9
-        with:
-          add: "gitops/project/overlays/${{ env.ENV }}/kustomization.yaml"
-          message: "Project ${{ env.ENV }}: images ${{ github.sha }} (${{ github.ref_name }})"
+      - name: Commit to the configuration repository
+        working-directory: config
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add overlays/${ENV}/kustomization.yaml
+          git commit -m "${ENV}: images ${GITHUB_SHA} from ${GITHUB_REPOSITORY}@${GITHUB_REF_NAME}"
+          git push
