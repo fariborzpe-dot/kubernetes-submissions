@@ -44,18 +44,19 @@ const ensureImage = async () => {
   }
 }
 
-const todos = ['Learn JavaScript', 'Learn React', 'Build a project']
+const backend = process.env.TODO_BACKEND_URL || 'http://todo-backend-svc:2348/todos'
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
-const page = () => `<!DOCTYPE html>
+const page = (todos) => `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>The project App</title></head>
 <body>
   <h1>The project App</h1>
   <img src="/image" alt="random" style="max-width:600px"/>
-  <form onsubmit="return false">
-    <input id="todo" maxlength="140" placeholder="max 140 characters"/>
+  <form method="POST" action="/todos">
+    <input name="todo" maxlength="140" placeholder="max 140 characters" required/>
     <button type="submit">Send</button>
   </form>
-  <ul>${todos.map((t) => `<li>${t}</li>`).join('')}</ul>
+  <ul>${todos.map((t) => `<li>${esc(t.text)}</li>`).join('')}</ul>
   <p>DevOps with Kubernetes 2026</p>
 </body></html>`
 
@@ -67,6 +68,17 @@ http.createServer(async (req, res) => {
     return fs.createReadStream(imagePath).pipe(res)
   }
   if (req.url === '/shutdown') { res.end('bye'); process.exit(1) }
+  if (req.url === '/todos' && req.method === 'POST') {
+    let data = ''
+    req.on('data', (c) => { data += c })
+    req.on('end', async () => {
+      const text = new URLSearchParams(data).get('todo') || ''
+      await fetch(backend, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) }).catch(() => {})
+      res.writeHead(302, { Location: '/' }); res.end()
+    })
+    return
+  }
+  const todos = await fetch(backend).then((r) => r.json()).catch(() => [])
   res.writeHead(200, { 'Content-Type': 'text/html' })
-  res.end(page())
+  res.end(page(todos))
 }).listen(port, () => console.log(`Server started in port ${port}`))
