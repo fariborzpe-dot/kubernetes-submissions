@@ -42,6 +42,15 @@ const send = (res, status, obj) => {
 const log = (msg) => console.log(`${new Date().toISOString()} ${msg}`)
 
 http.createServer(async (req, res) => {
+  // 4.2: health check (not logged): healthy only when the database answers.
+  if (req.url === '/healthz') {
+    try {
+      await pool.query('SELECT 1')
+      return send(res, 200, { status: 'ok' })
+    } catch {
+      return send(res, 500, { status: 'no database connection' })
+    }
+  }
   log(`${req.method} ${req.url}`)
   try {
     if (req.url === '/todos' && req.method === 'GET') {

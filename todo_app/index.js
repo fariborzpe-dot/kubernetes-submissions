@@ -47,6 +47,10 @@ const ensureImage = async () => {
 }
 
 const backend = process.env.TODO_BACKEND_URL
+
+// 4.2: the "Break the app" button sets this to false; then /healthz fails and
+// Kubernetes (liveness probe) restarts the container, which starts healthy again.
+let isHealthy = true
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
 const page = (todos) => `<!DOCTYPE html>
@@ -59,6 +63,7 @@ const page = (todos) => `<!DOCTYPE html>
     <button type="submit">Send</button>
   </form>
   <ul>${todos.map((t) => `<li>${esc(t.text)}</li>`).join('')}</ul>
+  <form method="POST" action="/break"><button type="submit">Break the app</button></form>
   <p>DevOps with Kubernetes 2026</p>
 </body></html>`
 
@@ -70,6 +75,25 @@ http.createServer(async (req, res) => {
     return fs.createReadStream(imagePath).pipe(res)
   }
   if (req.url === '/shutdown') { res.end('bye'); process.exit(1) }
+  // 4.2 liveness: only "is this container broken?" (a database problem must not restart the app).
+  if (req.url === '/livez') {
+    res.writeHead(isHealthy ? 200 : 500, { 'Content-Type': 'application/json' })
+    return res.end(JSON.stringify({ status: isHealthy ? 'ok' : 'unhealthy' }))
+  }
+  // 4.2 readiness: not broken AND the backend (with its database) is healthy.
+  if (req.url === '/healthz') {
+    const backendOk = await fetch(new URL('/healthz', backend)).then((r) => r.ok).catch(() => false)
+    const ok = isHealthy && backendOk
+    res.writeHead(ok ? 200 : 500, { 'Content-Type': 'application/json' })
+    return res.end(JSON.stringify({ status: ok ? 'ok' : 'unhealthy' }))
+  }
+  if (req.url === '/break' && req.method === 'POST') {
+    isHealthy = false
+    console.log('App broken on purpose; the liveness probe will restart it')
+    res.writeHead(302, { Location: '/' }); return res.end()
+  }
+  // While broken, normal pages stop working.
+  if (!isHealthy) { res.writeHead(500); return res.end('The app is broken. Kubernetes will restart it soon.') }
   if (req.url === '/todos' && req.method === 'POST') {
     let data = ''
     req.on('data', (c) => { data += c })

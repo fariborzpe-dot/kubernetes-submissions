@@ -15,8 +15,22 @@ spec:
     spec:
       containers:
         - name: todo-backend
-          image: todo-backend:2.10
+          image: todo-backend:4.2
           imagePullPolicy: IfNotPresent
+          # 4.2: readiness (send traffic only when healthy) and liveness (restart when broken)
+          readinessProbe:
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            httpGet:
+              path: /healthz
+              port: 3000
+          livenessProbe:
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 2
+            httpGet:
+              path: /healthz
+              port: 3000
           env:
             - name: PORT
               valueFrom:
