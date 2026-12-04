@@ -13,4 +13,4 @@ images:
     newTag: "1.10"
   - name: log-output-reader
     newName: log-output-reader
-    newTag: "4.1"
+    newTag: "5.3"

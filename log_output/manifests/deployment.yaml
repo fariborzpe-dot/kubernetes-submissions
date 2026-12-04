@@ -33,7 +33,7 @@ spec:
             - name: shared-log
               mountPath: /usr/src/app/files
         - name: log-reader
-          image: log-output-reader:4.1
+          image: log-output-reader:5.3
           imagePullPolicy: IfNotPresent
           # 4.1: ready only when ping-pong answers (and ping-pong is ready only with its database).
           readinessProbe:
@@ -47,6 +47,9 @@ spec:
               value: "3000"
             - name: PINGPONG_URL
               value: http://ping-pong-svc:2346/pings
+            # 5.3: greeter through the mesh
+            - name: GREETER_URL
+              value: http://greeter-svc:2348/
             - name: INFO_FILE
               value: /config/information.txt
             - name: MESSAGE
