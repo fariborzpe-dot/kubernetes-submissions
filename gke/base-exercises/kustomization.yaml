@@ -1,0 +1,20 @@
+# Shared base for exercises 3.1-3.4 (copies of the chapter 3 manifests, adjusted for GKE).
+resources:
+  - namespace.yaml
+  - postgres-secret.yaml
+  - postgres.yaml
+  - ping-pong-deployment.yaml
+  - ping-pong-service.yaml
+  - log-output-configmap.yaml
+  - log-output-deployment.yaml
+  - log-output-service.yaml
+images:
+  - name: ping-pong
+    newName: europe-north1-docker.pkg.dev/PROJECT_ID/dwk/ping-pong
+    newTag: "3.1"
+  - name: log-output-writer
+    newName: europe-north1-docker.pkg.dev/PROJECT_ID/dwk/log-output-writer
+    newTag: "1.10"
+  - name: log-output-reader
+    newName: europe-north1-docker.pkg.dev/PROJECT_ID/dwk/log-output-reader
+    newTag: "2.5"

@@ -1,0 +1,4 @@
+# Exercise 3.1: kubectl apply -k gke/3.1
+resources:
+  - ../base-exercises
+  - ping-pong.yaml

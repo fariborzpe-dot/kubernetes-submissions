@@ -1,0 +1,16 @@
+# Exercise 3.1: Ping-pong on GKE, exposed with a LoadBalancer service.
+# Postgres from 2.7 is reused (postgres_exercises/), but GKE's default storage class is used.
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: exercises
+  name: ping-pong-lb
+spec:
+  # LoadBalancer: Google gives this service a public IP (kubectl get svc -n exercises).
+  type: LoadBalancer
+  selector:
+    app: ping-pong
+  ports:
+    - port: 80
+      protocol: TCP
+      targetPort: 3000

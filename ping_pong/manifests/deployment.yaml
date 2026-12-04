@@ -17,6 +17,11 @@ spec:
         - name: ping-pong
           image: ping-pong:2.7
           imagePullPolicy: IfNotPresent
+          # GKE builds its load balancer health check from this probe (exercises 3.2-3.4).
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
           env:
             - name: PORT
               value: "3000"

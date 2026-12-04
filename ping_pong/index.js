@@ -33,7 +33,13 @@ http.createServer(async (req, res) => {
       return res.end(JSON.stringify({ pongs: await getCount() }))
     }
     // Answer "pong N" and increase the counter in the database (one atomic statement).
-    if (req.url.startsWith('/pingpong')) {
+    // Health check for Kubernetes and the Google load balancer (does not count a pong).
+    if (req.url === '/healthz') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' })
+      return res.end('ok\n')
+    }
+    // "/" also answers, because in 3.4 the Gateway rewrites /pingpong to "/".
+    if (req.url === '/' || req.url.startsWith('/pingpong')) {
       const { rows } = await pool.query('UPDATE pongs SET count = count + 1 WHERE id = 1 RETURNING count')
       res.writeHead(200, { 'Content-Type': 'text/plain' })
       return res.end(`pong ${rows[0].count - 1}\n`)
