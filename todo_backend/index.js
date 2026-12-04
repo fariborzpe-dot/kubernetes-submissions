@@ -1,4 +1,4 @@
-// Todo backend (exercise 2.8): todos are stored in Postgres.
+// Todo backend (exercises 2.8 and 2.10): todos are stored in Postgres.
 // Settings come from env (ConfigMap project-config + Secret project-db-secret):
 //   PORT, MAX_TODO_LENGTH, and PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE for the "pg" library.
 const http = require('http')
@@ -37,7 +37,12 @@ const send = (res, status, obj) => {
   res.end(JSON.stringify(obj))
 }
 
+// Exercise 2.10: one log line per request, and a clear line for every todo
+// that is accepted or refused. Kubernetes collects stdout, so Grafana/Loki can show them.
+const log = (msg) => console.log(`${new Date().toISOString()} ${msg}`)
+
 http.createServer(async (req, res) => {
+  log(`${req.method} ${req.url}`)
   try {
     if (req.url === '/todos' && req.method === 'GET') {
       const { rows } = await pool.query('SELECT id, text FROM todos ORDER BY id')
@@ -48,10 +53,12 @@ http.createServer(async (req, res) => {
       try { body = JSON.parse(await readBody(req)) } catch { /* empty */ }
       const text = typeof body.text === 'string' ? body.text.trim() : ''
       if (!text || text.length > maxLength) {
+        log(`TODO REFUSED (${text.length} characters, limit ${maxLength}): ${text.slice(0, 50)}...`)
         return send(res, 400, { error: `todo must be 1-${maxLength} characters` })
       }
       // Parameterised query ($1): the text can never be run as SQL.
       const { rows } = await pool.query('INSERT INTO todos (text) VALUES ($1) RETURNING id, text', [text])
+      log(`TODO CREATED id=${rows[0].id}: ${text}`)
       return send(res, 201, rows[0])
     }
     res.writeHead(404); res.end()
