@@ -15,6 +15,9 @@ spec:
       volumes:
         - name: shared-log
           emptyDir: {}
+        - name: shared-data
+          persistentVolumeClaim:
+            claimName: shared-claim
       containers:
         - name: log-writer
           image: log-output-writer:1.10
@@ -26,13 +29,17 @@ spec:
             - name: shared-log
               mountPath: /usr/src/app/files
         - name: log-reader
-          image: log-output-reader:1.10
+          image: log-output-reader:1.11
           imagePullPolicy: IfNotPresent
           env:
             - name: PORT
               value: "3000"
             - name: SHARED_DIR
               value: /usr/src/app/files
+            - name: PONG_DIR
+              value: /usr/src/app/data
           volumeMounts:
             - name: shared-log
               mountPath: /usr/src/app/files
+            - name: shared-data
+              mountPath: /usr/src/app/data
