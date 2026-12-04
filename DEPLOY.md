@@ -32,6 +32,11 @@ k3d image import todo-backend:2.2
 | 2.1 | build ping-pong:2.1 and log-output-reader:2.1 | apply ping_pong and log_output manifests | / shows "Ping / Pongs: N" without the shared file |
 | 2.2 | build todo-backend:2.2 and todo-app:2.2 | `kubectl apply -f todo_backend/manifests/ -f todo_app/manifests/` | add a todo in the form; it appears in the list |
 
+| 2.3 | rebuild nothing | `kubectl apply -f exercises/namespace.yaml -f volumes/ -f ping_pong/manifests/ -f log_output/manifests/` | `kubectl get all -n exercises` |
+| 2.4 | (also `docker exec k3d-k3s-default-agent-0 mkdir -p /tmp/kube-project`) | `kubectl apply -f project/namespace.yaml -f project/persistentvolume.yaml -f todo_backend/manifests/ -f todo_app/manifests/` | `kubectl get all -n project` |
+| 2.5 | build log-output-reader:2.5 | `kubectl apply -f log_output/manifests/` | / shows "file content" and "MESSAGE=hello world" lines |
+| 2.6 | build todo-app:2.6 and todo-backend:2.6 | `kubectl apply -f project/configmap.yaml -f todo_backend/manifests/ -f todo_app/manifests/` | app works; a 141-character todo is refused |
+
 After each exercise works on your Mac:
 - Make a GitHub release whose tag is the exercise number (e.g. `1.1`).
 - Submit the release link on the course page.

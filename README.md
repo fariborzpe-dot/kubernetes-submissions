@@ -19,6 +19,10 @@ Prepared with Claude (AI assistant), as the course allows ("Using LLM:s", chapte
 - [1.13](https://github.com/fariborzpe-dot/kubernetes-submissions/tree/1.13/todo_app)
 - [2.1](https://github.com/fariborzpe-dot/kubernetes-submissions/tree/2.1/log_output)
 - [2.2](https://github.com/fariborzpe-dot/kubernetes-submissions/tree/2.2/todo_backend)
+- [2.3](https://github.com/fariborzpe-dot/kubernetes-submissions/tree/2.3/exercises)
+- [2.4](https://github.com/fariborzpe-dot/kubernetes-submissions/tree/2.4/project)
+- [2.5](https://github.com/fariborzpe-dot/kubernetes-submissions/tree/2.5/log_output)
+- [2.6](https://github.com/fariborzpe-dot/kubernetes-submissions/tree/2.6/project)
 
 ## How to run
 
