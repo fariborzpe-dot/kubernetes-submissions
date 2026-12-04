@@ -1,0 +1,11 @@
+# Public entry point on GKE: every request goes to the todo app.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: todo-ingress
+spec:
+  defaultBackend:
+    service:
+      name: todo-app-svc
+      port:
+        number: 2345

@@ -1,0 +1,50 @@
+# Exercise 3.10: once a day, dump the todo database and upload it to Google Cloud Storage.
+# Needs (you, once, from the command line; never in GitHub):
+#   1) a bucket, e.g. gs://PROJECT_ID-todo-backups
+#   2) a service account with roles/storage.objectCreator and its key in a Secret:
+#      kubectl create secret generic storage-sa-key --from-file=key.json=key.json -n project
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: todo-db-backup
+spec:
+  schedule: "0 3 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          volumes:
+            - name: sa-key
+              secret:
+                secretName: storage-sa-key
+            - name: dump
+              emptyDir: {}
+          # Step 1: pg_dump writes the backup file into a shared folder.
+          initContainers:
+            - name: dump
+              image: postgres:16-alpine
+              command: ["sh", "-c", "pg_dump -h postgres-svc -U postgres postgres > /dump/todo-$(date +%Y-%m-%d).sql"]
+              env:
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: project-db-secret
+                      key: POSTGRES_PASSWORD
+              volumeMounts:
+                - name: dump
+                  mountPath: /dump
+          # Step 2: gcloud uploads the file to the bucket with the service account key.
+          containers:
+            - name: upload
+              image: google/cloud-sdk:slim
+              command:
+                - sh
+                - -c
+                - gcloud auth activate-service-account --key-file=/key/key.json && gcloud storage cp /dump/*.sql gs://PROJECT_ID-todo-backups/
+              volumeMounts:
+                - name: sa-key
+                  mountPath: /key
+                  readOnly: true
+                - name: dump
+                  mountPath: /dump

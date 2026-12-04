@@ -1,0 +1,26 @@
+# Exercises 3.5-3.11: the project on GKE with Kustomize.
+# The GitHub Actions workflow sets the namespace (main -> project, other branches -> branch name)
+# and the image tags, then runs: kubectl apply -k gke/project
+namespace: project
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - db-secret.yaml
+  - postgres.yaml
+  - image-cache-pvc.yaml
+  - todo-app-deployment.yaml
+  - todo-app-service.yaml
+  - ingress.yaml
+  - todo-backend.yaml
+  - random-wiki-cronjob.yaml
+  - backup-cronjob.yaml
+images:
+  - name: todo-app
+    newName: europe-north1-docker.pkg.dev/PROJECT_ID/dwk/todo-app
+    newTag: "2.6"
+  - name: todo-backend
+    newName: europe-north1-docker.pkg.dev/PROJECT_ID/dwk/todo-backend
+    newTag: "2.10"
+  - name: todo-cron
+    newName: europe-north1-docker.pkg.dev/PROJECT_ID/dwk/todo-cron
+    newTag: "2.9"

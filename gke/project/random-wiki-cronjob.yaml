@@ -1,0 +1,22 @@
+# Runs once every hour (minute 0) and creates one "Read <random Wikipedia URL>" todo.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: random-wiki-todo
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: random-wiki-todo
+              image: todo-cron:2.9
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: TODO_BACKEND_URL
+                  valueFrom:
+                    configMapKeyRef:
+                      name: project-config
+                      key: TODO_BACKEND_URL

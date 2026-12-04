@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: project-config
+data:
+  TODO_APP_PORT: "3000"
+  TODO_BACKEND_PORT: "3000"
+  TODO_BACKEND_URL: "http://todo-backend-svc:2348/todos"
+  IMAGE_DIR: "/usr/src/app/cache/todo-image"
+  IMAGE_URL: "https://picsum.photos/1200"
+  IMAGE_TTL_MS: "600000"
+  MAX_TODO_LENGTH: "140"
+  # Database connection for the todo backend (password is in Secret project-db-secret)
+  PGHOST: "postgres-svc"
+  PGPORT: "5432"
+  PGUSER: "postgres"
+  PGDATABASE: "postgres"
