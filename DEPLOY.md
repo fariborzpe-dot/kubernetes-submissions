@@ -37,6 +37,7 @@ k3d image import todo-backend:2.2
 | 2.5 | build log-output-reader:2.5 | `kubectl apply -f log_output/manifests/` | / shows "file content" and "MESSAGE=hello world" lines |
 | 2.6 | build todo-app:2.6 and todo-backend:2.6 | `kubectl apply -f project/configmap.yaml -f todo_backend/manifests/ -f todo_app/manifests/` | app works; a 141-character todo is refused |
 | 2.7 | build ping-pong:2.7 (ping_pong) | `kubectl apply -f postgres_exercises/ -f ping_pong/manifests/` | `kubectl get statefulset -n exercises`; /pingpong counts up; delete the ping-pong pod and the count stays (it is in Postgres) |
+| 2.8 | build todo-backend:2.8 (todo_backend) | `kubectl apply -f project/db-secret.yaml -f project/configmap.yaml -f project/postgres.yaml -f todo_backend/manifests/` | add todos, delete the backend pod: the todos are still there |
 
 After each exercise works on your Mac:
 - Make a GitHub release whose tag is the exercise number (e.g. `1.1`).

@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: todo-backend
-          image: todo-backend:2.6
+          image: todo-backend:2.8
           imagePullPolicy: IfNotPresent
           env:
             - name: PORT
@@ -28,6 +28,31 @@ spec:
                 configMapKeyRef:
                   name: project-config
                   key: MAX_TODO_LENGTH
+            - name: PGHOST
+              valueFrom:
+                configMapKeyRef:
+                  name: project-config
+                  key: PGHOST
+            - name: PGPORT
+              valueFrom:
+                configMapKeyRef:
+                  name: project-config
+                  key: PGPORT
+            - name: PGUSER
+              valueFrom:
+                configMapKeyRef:
+                  name: project-config
+                  key: PGUSER
+            - name: PGDATABASE
+              valueFrom:
+                configMapKeyRef:
+                  name: project-config
+                  key: PGDATABASE
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: project-db-secret
+                  key: POSTGRES_PASSWORD
 ---
 apiVersion: v1
 kind: Service

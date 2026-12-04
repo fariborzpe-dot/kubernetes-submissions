@@ -1,8 +1,30 @@
+// Todo backend (exercise 2.8): todos are stored in Postgres.
+// Settings come from env (ConfigMap project-config + Secret project-db-secret):
+//   PORT, MAX_TODO_LENGTH, and PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE for the "pg" library.
 const http = require('http')
+const { Pool } = require('pg')
 
 const port = process.env.PORT
 const maxLength = Number(process.env.MAX_TODO_LENGTH)
-const todos = [{ id: 1, text: 'Learn JavaScript' }, { id: 2, text: 'Learn React' }]
+const pool = new Pool()
+
+// Create the table (and two starter todos on first run). Retries while the DB starts.
+const initDb = async () => {
+  for (;;) {
+    try {
+      await pool.query('CREATE TABLE IF NOT EXISTS todos (id SERIAL PRIMARY KEY, text TEXT NOT NULL)')
+      const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM todos')
+      if (rows[0].n === 0) {
+        await pool.query("INSERT INTO todos (text) VALUES ('Learn JavaScript'), ('Learn React')")
+      }
+      console.log('Database ready')
+      return
+    } catch (err) {
+      console.log('Database not ready yet, retrying in 3 s:', err.message)
+      await new Promise((r) => setTimeout(r, 3000))
+    }
+  }
+}
 
 const readBody = (req) => new Promise((resolve) => {
   let data = ''
@@ -10,23 +32,33 @@ const readBody = (req) => new Promise((resolve) => {
   req.on('end', () => resolve(data))
 })
 
+const send = (res, status, obj) => {
+  res.writeHead(status, { 'Content-Type': 'application/json' })
+  res.end(JSON.stringify(obj))
+}
+
 http.createServer(async (req, res) => {
-  if (req.url === '/todos' && req.method === 'GET') {
-    res.writeHead(200, { 'Content-Type': 'application/json' })
-    return res.end(JSON.stringify(todos))
-  }
-  if (req.url === '/todos' && req.method === 'POST') {
-    let body = {}
-    try { body = JSON.parse(await readBody(req)) } catch { /* empty */ }
-    const text = typeof body.text === 'string' ? body.text.trim() : ''
-    if (!text || text.length > maxLength) {
-      res.writeHead(400, { 'Content-Type': 'application/json' })
-      return res.end(JSON.stringify({ error: `todo must be 1-${maxLength} characters` }))
+  try {
+    if (req.url === '/todos' && req.method === 'GET') {
+      const { rows } = await pool.query('SELECT id, text FROM todos ORDER BY id')
+      return send(res, 200, rows)
     }
-    const todo = { id: todos.length + 1, text }
-    todos.push(todo)
-    res.writeHead(201, { 'Content-Type': 'application/json' })
-    return res.end(JSON.stringify(todo))
+    if (req.url === '/todos' && req.method === 'POST') {
+      let body = {}
+      try { body = JSON.parse(await readBody(req)) } catch { /* empty */ }
+      const text = typeof body.text === 'string' ? body.text.trim() : ''
+      if (!text || text.length > maxLength) {
+        return send(res, 400, { error: `todo must be 1-${maxLength} characters` })
+      }
+      // Parameterised query ($1): the text can never be run as SQL.
+      const { rows } = await pool.query('INSERT INTO todos (text) VALUES ($1) RETURNING id, text', [text])
+      return send(res, 201, rows[0])
+    }
+    res.writeHead(404); res.end()
+  } catch (err) {
+    console.error(err)
+    send(res, 500, { error: 'database error' })
   }
-  res.writeHead(404); res.end()
 }).listen(port, () => console.log(`todo-backend started in port ${port}`))
+
+initDb()
