@@ -1,0 +1,37 @@
+# Running the exercises on a Mac (local k3d cluster)
+
+One-time setup:
+1. Install Docker Desktop and start it.
+2. In Terminal: `brew install k3d kubectl`
+3. Create the cluster (port 8081 on the Mac goes to the cluster's ingress):
+   `k3d cluster create -a 2 --port 8081:80@loadbalancer`
+4. For the persistent volume (1.11 onwards):
+   `docker exec k3d-k3s-default-agent-0 mkdir -p /tmp/kube`
+
+Build an image and load it into the cluster (example for 2.2):
+```
+docker build -t todo-backend:2.2 todo_backend
+k3d image import todo-backend:2.2
+```
+
+| Exercise | Build and import | Apply | Check |
+|---|---|---|---|
+| 1.1 | `docker build -t log-output:1.1 log_output && k3d image import log-output:1.1` | `kubectl create deployment log-output-dep --image=log-output:1.1` | `kubectl logs -f deploy/log-output-dep` |
+| 1.2 | `docker build -t todo-app:1.2 todo_app && k3d image import todo-app:1.2` | `kubectl create deployment todo-app-dep --image=todo-app:1.2` | `kubectl logs deploy/todo-app-dep` shows "Server started in port 3000" |
+| 1.3 | build log-output:1.3 the same way | `kubectl apply -f log_output/manifests/deployment.yaml` | logs |
+| 1.4 | build todo-app:1.4 | `kubectl apply -f todo_app/manifests/deployment.yaml` | logs |
+| 1.5 | build todo-app:1.5 | apply deployment | `kubectl port-forward deploy/todo-app-dep 3003:3000`, open http://localhost:3003 |
+| 1.6 | (cluster needs `--port 8082:30080@agent:0`) | `kubectl apply -f todo_app/manifests/` | http://localhost:8082 |
+| 1.7 | build log-output:1.7 | `kubectl apply -f log_output/manifests/` | http://localhost:8081 |
+| 1.8 | build todo-app:1.5 or later | `kubectl apply -f todo_app/manifests/` | http://localhost:8081 |
+| 1.9 | build ping-pong:1.9 | `kubectl apply -f ping_pong/manifests/ -f log_output/manifests/ -f todo_app/manifests/` | http://localhost:8081/pingpong; todo: `curl -H "Host: todo.localhost" localhost:8081` |
+| 1.10 | build log-output-writer:1.10 (log_output/writer) and log-output-reader:1.10 (log_output/reader) | `kubectl apply -f log_output/manifests/` | http://localhost:8081 |
+| 1.11 | build log-output-reader:1.11 and ping-pong:1.11 | `kubectl apply -f volumes/ -f ping_pong/manifests/ -f log_output/manifests/` | refresh /pingpong, then / shows "Ping / Pongs: N"; delete the ping-pong pod and check the count stays |
+| 1.12 | build todo-app:1.12 | `kubectl apply -f todo_app/manifests/` | image stays 10 min; `curl -H "Host: todo.localhost" localhost:8081/shutdown` restarts the pod and the cached image remains |
+| 1.13 | build todo-app:1.13 | apply | form + list visible |
+| 2.1 | build ping-pong:2.1 and log-output-reader:2.1 | apply ping_pong and log_output manifests | / shows "Ping / Pongs: N" without the shared file |
+| 2.2 | build todo-backend:2.2 and todo-app:2.2 | `kubectl apply -f todo_backend/manifests/ -f todo_app/manifests/` | add a todo in the form; it appears in the list |
+
+After each exercise works on your Mac:
+- Make a GitHub release whose tag is the exercise number (e.g. `1.1`).
+- Submit the release link on the course page.
