@@ -44,6 +44,7 @@ k3d image import todo-backend:2.2
 | 4.2 | build todo-app:4.2 and todo-backend:4.2 | `kubectl apply -f todo_backend/manifests/ -f todo_app/manifests/` | press "Break the app"; within about 30 s `kubectl get po -n project` shows a restart and the app works again |
 | 4.3 | nothing to build | see monitoring/4.3-prometheus-query.md | the query returns the number of StatefulSet pods; screenshot |
 | 4.4 | install Argo Rollouts (command in rollouts/ping-pong-rollout.yaml); delete the ping-pong Deployment | `kubectl apply -f rollouts/` then change the image tag to trigger an update | `kubectl argo rollouts get rollout ping-pong-rollout -n exercises --watch`: the canary passes; with a very low limit it is aborted and rolled back |
+| 4.5 | build todo-app:4.5 and todo-backend:4.5 (`docker build -t todo-app:4.5 todo_app`, same for todo_backend) and load them into the cluster | `kubectl apply -f todo_backend/manifests/ -f todo_app/manifests/` | open the app: each todo has a "Mark as done" button and moves to the Done list. Backend: `PUT /todos/<id>` with `{"done":true}` (tested with Docker and Postgres 18 on 4 Dec) |
 
 After each exercise works on your Mac:
 - Make a GitHub release whose tag is the exercise number (e.g. `1.1`).

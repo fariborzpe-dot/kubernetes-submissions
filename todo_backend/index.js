@@ -1,4 +1,4 @@
-// Todo backend (exercises 2.8 and 2.10): todos are stored in Postgres.
+// Todo backend (exercises 2.8, 2.10 and 4.5): todos are stored in Postgres.
 // Settings come from env (ConfigMap project-config + Secret project-db-secret):
 //   PORT, MAX_TODO_LENGTH, and PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE for the "pg" library.
 const http = require('http')
@@ -13,6 +13,8 @@ const initDb = async () => {
   for (;;) {
     try {
       await pool.query('CREATE TABLE IF NOT EXISTS todos (id SERIAL PRIMARY KEY, text TEXT NOT NULL)')
+      // 4.5: a todo can be marked done. ADD COLUMN IF NOT EXISTS keeps old databases working.
+      await pool.query('ALTER TABLE todos ADD COLUMN IF NOT EXISTS done BOOLEAN NOT NULL DEFAULT false')
       const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM todos')
       if (rows[0].n === 0) {
         await pool.query("INSERT INTO todos (text) VALUES ('Learn JavaScript'), ('Learn React')")
@@ -54,7 +56,7 @@ http.createServer(async (req, res) => {
   log(`${req.method} ${req.url}`)
   try {
     if (req.url === '/todos' && req.method === 'GET') {
-      const { rows } = await pool.query('SELECT id, text FROM todos ORDER BY id')
+      const { rows } = await pool.query('SELECT id, text, done FROM todos ORDER BY id')
       return send(res, 200, rows)
     }
     if (req.url === '/todos' && req.method === 'POST') {
@@ -66,9 +68,20 @@ http.createServer(async (req, res) => {
         return send(res, 400, { error: `todo must be 1-${maxLength} characters` })
       }
       // Parameterised query ($1): the text can never be run as SQL.
-      const { rows } = await pool.query('INSERT INTO todos (text) VALUES ($1) RETURNING id, text', [text])
+      const { rows } = await pool.query('INSERT INTO todos (text) VALUES ($1) RETURNING id, text, done', [text])
       log(`TODO CREATED id=${rows[0].id}: ${text}`)
       return send(res, 201, rows[0])
+    }
+    // 4.5: PUT /todos/<id> with {"done": true|false} (done defaults to true).
+    const m = req.url.match(/^\/todos\/(\d+)$/)
+    if (m && req.method === 'PUT') {
+      let body = {}
+      try { body = JSON.parse(await readBody(req)) } catch { /* empty */ }
+      const done = body.done === undefined ? true : Boolean(body.done)
+      const { rows } = await pool.query('UPDATE todos SET done = $1 WHERE id = $2 RETURNING id, text, done', [done, Number(m[1])])
+      if (!rows.length) return send(res, 404, { error: 'todo not found' })
+      log(`TODO UPDATED id=${rows[0].id} done=${rows[0].done}`)
+      return send(res, 200, rows[0])
     }
     res.writeHead(404); res.end()
   } catch (err) {

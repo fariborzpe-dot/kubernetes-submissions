@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: todo-backend
-          image: todo-backend:4.2
+          image: todo-backend:4.5
           imagePullPolicy: IfNotPresent
           # 4.2: readiness (send traffic only when healthy) and liveness (restart when broken)
           readinessProbe:

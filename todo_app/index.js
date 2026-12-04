@@ -62,7 +62,11 @@ const page = (todos) => `<!DOCTYPE html>
     <input name="todo" maxlength="${maxLength}" placeholder="max ${maxLength} characters" required/>
     <button type="submit">Send</button>
   </form>
-  <ul>${todos.map((t) => `<li>${esc(t.text)}</li>`).join('')}</ul>
+  <h2>Todo</h2>
+  <ul>${todos.filter((t) => !t.done).map((t) => `<li>${esc(t.text)}
+    <form method="POST" action="/todos/${Number(t.id)}/done" style="display:inline"><button type="submit">Mark as done</button></form></li>`).join('')}</ul>
+  <h2>Done</h2>
+  <ul>${todos.filter((t) => t.done).map((t) => `<li>${esc(t.text)}</li>`).join('')}</ul>
   <form method="POST" action="/break"><button type="submit">Break the app</button></form>
   <p>DevOps with Kubernetes 2026</p>
 </body></html>`
@@ -103,6 +107,12 @@ http.createServer(async (req, res) => {
       res.writeHead(302, { Location: '/' }); res.end()
     })
     return
+  }
+  // 4.5: "Mark as done" sends PUT /todos/<id> to the backend.
+  const doneMatch = req.url.match(/^\/todos\/(\d+)\/done$/)
+  if (doneMatch && req.method === 'POST') {
+    await fetch(`${backend}/${doneMatch[1]}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ done: true }) }).catch(() => {})
+    res.writeHead(302, { Location: '/' }); return res.end()
   }
   const todos = await fetch(backend).then((r) => r.json()).catch(() => [])
   res.writeHead(200, { 'Content-Type': 'text/html' })
