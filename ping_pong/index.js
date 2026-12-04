@@ -1,24 +1,48 @@
+// Ping-pong app (exercise 2.7): the pong counter is stored in Postgres.
+// Database connection settings come from environment variables (see manifests/):
+//   PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE  (read automatically by the "pg" library)
 const http = require('http')
-const fs = require('fs')
-const path = require('path')
+const { Pool } = require('pg')
 
-const port = process.env.PORT || 3000
-const dir = process.env.PONG_DIR || '/usr/src/app/data'
-const file = path.join(dir, 'pongs.txt')
-fs.mkdirSync(dir, { recursive: true })
-let counter = Number((() => { try { return fs.readFileSync(file, 'utf8') } catch { return '0' } })()) || 0
+const port = process.env.PORT
+const pool = new Pool()
 
-http.createServer((req, res) => {
-  if (req.url === '/pings') {
-    res.writeHead(200, { 'Content-Type': 'application/json' })
-    return res.end(JSON.stringify({ pongs: counter }))
+// Create the table and the single counter row if they do not exist yet.
+// Retries, because the database may still be starting when this pod starts.
+const initDb = async () => {
+  for (;;) {
+    try {
+      await pool.query('CREATE TABLE IF NOT EXISTS pongs (id INT PRIMARY KEY, count INT NOT NULL)')
+      await pool.query('INSERT INTO pongs (id, count) VALUES (1, 0) ON CONFLICT (id) DO NOTHING')
+      console.log('Database ready')
+      return
+    } catch (err) {
+      console.log('Database not ready yet, retrying in 3 s:', err.message)
+      await new Promise((r) => setTimeout(r, 3000))
+    }
   }
-  if (req.url.startsWith('/pingpong')) {
-    res.writeHead(200, { 'Content-Type': 'text/plain' })
-    res.end(`pong ${counter}\n`)
-    counter += 1
-    fs.writeFileSync(file, String(counter))
-    return
+}
+
+const getCount = async () => (await pool.query('SELECT count FROM pongs WHERE id = 1')).rows[0].count
+
+http.createServer(async (req, res) => {
+  try {
+    // Used by the log output app: current number of pongs as JSON.
+    if (req.url === '/pings') {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      return res.end(JSON.stringify({ pongs: await getCount() }))
+    }
+    // Answer "pong N" and increase the counter in the database (one atomic statement).
+    if (req.url.startsWith('/pingpong')) {
+      const { rows } = await pool.query('UPDATE pongs SET count = count + 1 WHERE id = 1 RETURNING count')
+      res.writeHead(200, { 'Content-Type': 'text/plain' })
+      return res.end(`pong ${rows[0].count - 1}\n`)
+    }
+    res.writeHead(404); res.end()
+  } catch (err) {
+    console.error(err)
+    res.writeHead(500); res.end('database error\n')
   }
-  res.writeHead(404); res.end()
 }).listen(port, () => console.log(`Server started in port ${port}`))
+
+initDb()

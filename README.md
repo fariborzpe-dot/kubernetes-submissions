@@ -23,6 +23,7 @@ Prepared with Claude (AI assistant), as the course allows ("Using LLM:s", chapte
 - [2.4](https://github.com/fariborzpe-dot/kubernetes-submissions/tree/2.4/project)
 - [2.5](https://github.com/fariborzpe-dot/kubernetes-submissions/tree/2.5/log_output)
 - [2.6](https://github.com/fariborzpe-dot/kubernetes-submissions/tree/2.6/project)
+- [2.7](https://github.com/fariborzpe-dot/kubernetes-submissions/tree/2.7/ping_pong)
 
 ## How to run
 
