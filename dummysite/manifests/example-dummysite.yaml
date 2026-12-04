@@ -1,0 +1,9 @@
+# 5.1: test object. After applying, the controller makes a Deployment + Service "example-site";
+# check with: kubectl port-forward svc/example-site 8080:80  and open http://localhost:8080
+apiVersion: stable.dwk/v1
+kind: DummySite
+metadata:
+  name: example-site
+  namespace: default
+spec:
+  website_url: https://example.com/
