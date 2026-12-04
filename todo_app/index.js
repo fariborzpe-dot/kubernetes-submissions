@@ -1,12 +1,65 @@
 const http = require('http')
+const fs = require('fs')
+const path = require('path')
+const https = require('https')
 
 const port = process.env.PORT || 3000
+const cacheDir = process.env.IMAGE_DIR || '/usr/src/app/cache'
+const imagePath = path.join(cacheDir, 'image.jpg')
+const metaPath = path.join(cacheDir, 'meta.json')
+const TEN_MIN = 10 * 60 * 1000
+fs.mkdirSync(cacheDir, { recursive: true })
 
-const page = `<!DOCTYPE html>
+const readMeta = () => { try { return JSON.parse(fs.readFileSync(metaPath, 'utf8')) } catch { return { fetchedAt: 0, servedAfterExpiry: false } } }
+
+const download = (url, dest) => new Promise((resolve, reject) => {
+  https.get(url, (res) => {
+    if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+      res.resume()
+      return resolve(download(new URL(res.headers.location, url).toString(), dest))
+    }
+    if (res.statusCode !== 200) { res.resume(); return reject(new Error('status ' + res.statusCode)) }
+    const out = fs.createWriteStream(dest)
+    res.pipe(out)
+    out.on('finish', () => out.close(resolve))
+  }).on('error', reject)
+})
+
+// Keep the image for 10 minutes; after expiry serve the old one once more, then fetch a new one.
+const ensureImage = async () => {
+  const meta = readMeta()
+  const exists = fs.existsSync(imagePath)
+  const expired = Date.now() - meta.fetchedAt > TEN_MIN
+  if (exists && !expired) return
+  if (exists && expired && !meta.servedAfterExpiry) {
+    fs.writeFileSync(metaPath, JSON.stringify({ ...meta, servedAfterExpiry: true }))
+    return
+  }
+  try {
+    await download('https://picsum.photos/1200', imagePath + '.tmp')
+    fs.renameSync(imagePath + '.tmp', imagePath)
+    fs.writeFileSync(metaPath, JSON.stringify({ fetchedAt: Date.now(), servedAfterExpiry: false }))
+  } catch (e) {
+    console.log('image fetch failed:', e.message)
+  }
+}
+
+const page = () => `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>The project App</title></head>
-<body><h1>The project App</h1><p>DevOps with Kubernetes 2026</p></body></html>`
+<body>
+  <h1>The project App</h1>
+  <img src="/image" alt="random" style="max-width:600px"/>
+  <p>DevOps with Kubernetes 2026</p>
+</body></html>`
 
-http.createServer((req, res) => {
+http.createServer(async (req, res) => {
+  if (req.url === '/image') {
+    await ensureImage()
+    if (!fs.existsSync(imagePath)) { res.writeHead(503); return res.end('no image yet') }
+    res.writeHead(200, { 'Content-Type': 'image/jpeg' })
+    return fs.createReadStream(imagePath).pipe(res)
+  }
+  if (req.url === '/shutdown') { res.end('bye'); process.exit(1) }
   res.writeHead(200, { 'Content-Type': 'text/html' })
-  res.end(page)
+  res.end(page())
 }).listen(port, () => console.log(`Server started in port ${port}`))

@@ -12,10 +12,19 @@ spec:
       labels:
         app: todo-app
     spec:
+      volumes:
+        - name: image-cache
+          persistentVolumeClaim:
+            claimName: shared-claim
       containers:
         - name: todo-app
-          image: todo-app:1.5
+          image: todo-app:1.12
           imagePullPolicy: IfNotPresent
           env:
             - name: PORT
               value: "3000"
+            - name: IMAGE_DIR
+              value: /usr/src/app/cache/todo-image
+          volumeMounts:
+            - name: image-cache
+              mountPath: /usr/src/app/cache
