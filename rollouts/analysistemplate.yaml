@@ -1,0 +1,22 @@
+# 4.4: Argo Rollouts analysis. Every minute for 5 minutes, sum the CPU usage rate of all
+# containers in the namespace. If it goes above 0.5 CPU cores, the analysis fails and the
+# rollout is reverted automatically. (The limit is a chosen hardcoded value; lower it, e.g. to
+# 0.0001, to test that a too-low value stops the update.)
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  namespace: exercises
+  name: cpu-usage
+spec:
+  metrics:
+    - name: namespace-cpu-usage
+      interval: 1m
+      count: 5
+      successCondition: result[0] < 0.5
+      failureLimit: 0
+      provider:
+        prometheus:
+          # Address of the Prometheus server installed with Helm in "monitoring".
+          address: http://prom-prometheus-server.monitoring.svc.cluster.local
+          query: |
+            sum(rate(container_cpu_usage_seconds_total{namespace="exercises", container!=""}[1m]))
