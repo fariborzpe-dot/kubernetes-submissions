@@ -1,0 +1,5 @@
+# Exercises 3.3 and 3.4: kubectl apply -k gke/3.3
+# (delete the 3.2 Ingress first: kubectl delete ingress dwk-ingress -n exercises)
+resources:
+  - ../base-exercises
+  - gateway.yaml

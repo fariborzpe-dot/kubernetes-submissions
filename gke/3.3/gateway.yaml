@@ -1,0 +1,62 @@
+# Exercises 3.3 and 3.4: Gateway API instead of Ingress.
+# Enable it once on the cluster: gcloud container clusters update <cluster> --gateway-api=standard --location=<zone>
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  namespace: exercises
+  name: dwk-gateway
+spec:
+  gatewayClassName: gke-l7-global-external-managed
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  namespace: exercises
+  name: dwk-route
+spec:
+  parentRefs:
+    - name: dwk-gateway
+  rules:
+    # 3.4: /pingpong is rewritten to "/" before it reaches the app,
+    # so the app itself does not need to know the cluster URL.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /pingpong
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
+      backendRefs:
+        - name: ping-pong-svc
+          port: 2346
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: log-output-svc
+          port: 2345
+---
+# The Gateway's load balancer checks /healthz instead of "/" (so health checks do not count pongs).
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  namespace: exercises
+  name: ping-pong-health
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck:
+        requestPath: /healthz
+  targetRef:
+    group: ""
+    kind: Service
+    name: ping-pong-svc
