@@ -1,0 +1,64 @@
+# 5.4: Wikipedia with init and sidecar containers, sharing one emptyDir volume.
+# - init container: fetches the Kubernetes article once, before nginx starts
+# - nginx: serves whatever is in /usr/share/nginx/html
+# - sidecar: every 5-15 minutes (random) fetches a random article and replaces index.html
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: exercises
+  name: wikipedia
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: wikipedia
+  template:
+    metadata:
+      labels:
+        app: wikipedia
+    spec:
+      volumes:
+        - name: www
+          emptyDir: {}
+      initContainers:
+        - name: fetch-kubernetes
+          image: curlimages/curl:8.11.1
+          command: ["sh", "-c", "curl -sSL -A 'dwk-course' https://en.wikipedia.org/wiki/Kubernetes -o /www/index.html"]
+          volumeMounts:
+            - name: www
+              mountPath: /www
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: www
+              mountPath: /usr/share/nginx/html
+        - name: random-page
+          image: curlimages/curl:8.11.1
+          command:
+            - sh
+            - -c
+            - |
+              while true; do
+                wait=$(awk 'BEGIN { srand(); print int(300 + rand() * 601) }')   # 300-900 s = 5-15 minutes
+                echo "next random page in $wait s"
+                sleep $wait
+                curl -sSL -A 'dwk-course' https://en.wikipedia.org/wiki/Special:Random -o /www/index.html.tmp && mv /www/index.html.tmp /www/index.html && echo "saved a random page"
+              done
+          volumeMounts:
+            - name: www
+              mountPath: /www
+---
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: exercises
+  name: wikipedia-svc
+spec:
+  selector:
+    app: wikipedia
+  ports:
+    - port: 2350
+      targetPort: 80
