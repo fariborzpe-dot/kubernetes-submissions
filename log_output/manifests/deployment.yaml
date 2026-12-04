@@ -12,7 +12,27 @@ spec:
       labels:
         app: log-output
     spec:
+      volumes:
+        - name: shared-log
+          emptyDir: {}
       containers:
-        - name: log-output
-          image: log-output:1.7
+        - name: log-writer
+          image: log-output-writer:1.10
           imagePullPolicy: IfNotPresent
+          env:
+            - name: SHARED_DIR
+              value: /usr/src/app/files
+          volumeMounts:
+            - name: shared-log
+              mountPath: /usr/src/app/files
+        - name: log-reader
+          image: log-output-reader:1.10
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: PORT
+              value: "3000"
+            - name: SHARED_DIR
+              value: /usr/src/app/files
+          volumeMounts:
+            - name: shared-log
+              mountPath: /usr/src/app/files
