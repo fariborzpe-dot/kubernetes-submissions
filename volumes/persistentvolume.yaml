@@ -23,6 +23,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
+  namespace: exercises
   name: shared-claim
 spec:
   storageClassName: shared-storage
