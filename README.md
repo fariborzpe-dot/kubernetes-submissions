@@ -27,6 +27,7 @@ Prepared with Claude (AI assistant), as the course allows ("Using LLM:s", chapte
 - [2.8](https://github.com/fariborzpe-dot/kubernetes-submissions/tree/2.8/project)
 - [2.9](https://github.com/fariborzpe-dot/kubernetes-submissions/tree/2.9/todo_cron)
 - [2.10](https://github.com/fariborzpe-dot/kubernetes-submissions/tree/2.10/todo_backend)
+- [4.1](https://github.com/fariborzpe-dot/kubernetes-submissions/tree/4.1/ping_pong)
 
 ## How to run
 

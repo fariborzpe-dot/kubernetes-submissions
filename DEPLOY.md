@@ -40,6 +40,7 @@ k3d image import todo-backend:2.2
 | 2.8 | build todo-backend:2.8 (todo_backend) | `kubectl apply -f project/db-secret.yaml -f project/configmap.yaml -f project/postgres.yaml -f todo_backend/manifests/` | add todos, delete the backend pod: the todos are still there |
 | 2.9 | build todo-cron:2.9 (todo_cron) | `kubectl apply -f todo_cron/manifests/` | test now without waiting an hour: `kubectl create job -n project --from=cronjob/random-wiki-todo test-run`; a "Read https://en.wikipedia.org/wiki/..." todo appears |
 | 2.10 | build todo-backend:2.10 | `kubectl apply -f todo_backend/manifests/`; install Grafana + Loki with Helm as in the course section "Monitoring" | send a too-long todo: first `kubectl port-forward -n project svc/todo-backend-svc 2348:2348`, then in a second terminal `curl -X POST -d '{"text":"<150 characters>"}' localhost:2348/todos`; in Grafana Explore pick Loki and search `{namespace="project"} \|= "TODO REFUSED"`; take a screenshot for the release |
+| 4.1 | build ping-pong:4.1 and log-output-reader:4.1 | apply everything except postgres_exercises/statefulset.yaml first: `kubectl apply -f ping_pong/manifests/ -f log_output/manifests/`; then `kubectl apply -f postgres_exercises/` | `kubectl get po -n exercises`: first 0/1 and 1/2, after the database 1/1 and 2/2 |
 
 After each exercise works on your Mac:
 - Make a GitHub release whose tag is the exercise number (e.g. `1.1`).

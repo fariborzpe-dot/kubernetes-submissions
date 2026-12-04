@@ -34,9 +34,16 @@ http.createServer(async (req, res) => {
     }
     // Answer "pong N" and increase the counter in the database (one atomic statement).
     // Health check for Kubernetes and the Google load balancer (does not count a pong).
+    // 4.1: ready only when the database answers.
     if (req.url === '/healthz') {
-      res.writeHead(200, { 'Content-Type': 'text/plain' })
-      return res.end('ok\n')
+      try {
+        await pool.query('SELECT 1')
+        res.writeHead(200, { 'Content-Type': 'text/plain' })
+        return res.end('ok\n')
+      } catch {
+        res.writeHead(500, { 'Content-Type': 'text/plain' })
+        return res.end('no database connection\n')
+      }
     }
     // "/" also answers, because in 3.4 the Gateway rewrites /pingpong to "/".
     if (req.url === '/' || req.url.startsWith('/pingpong')) {

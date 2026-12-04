@@ -33,8 +33,15 @@ spec:
             - name: shared-log
               mountPath: /usr/src/app/files
         - name: log-reader
-          image: log-output-reader:2.5
+          image: log-output-reader:4.1
           imagePullPolicy: IfNotPresent
+          # 4.1: ready only when ping-pong answers (and ping-pong is ready only with its database).
+          readinessProbe:
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            httpGet:
+              path: /healthz
+              port: 3000
           env:
             - name: PORT
               value: "3000"
