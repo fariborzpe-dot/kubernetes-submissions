@@ -1,0 +1,30 @@
+# 4.9: production environment. Each tagged commit is deployed here (namespace "production").
+# The broadcaster forwards to the webhook, and the database is backed up every night.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: production
+resources:
+  - ../../base
+  - backup-cronjob.yaml
+patches:
+  - target: { kind: PersistentVolume, name: project-pv }
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: PersistentVolume
+      metadata:
+        name: project-pv
+  - target: { kind: PersistentVolumeClaim, name: project-claim }
+    patch: |-
+      - op: replace
+        path: /spec/storageClassName
+        value: local-path
+images:
+  - name: todo-app
+    newTag: "4.5"
+  - name: todo-backend
+    newTag: "4.6"
+  - name: todo-cron
+    newTag: "2.9"
+  - name: broadcaster
+    newTag: "4.6"

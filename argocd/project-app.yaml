@@ -1,4 +1,5 @@
 # 4.8: Argo CD Application for the project: the main branch is deployed to the cluster.
+# Since 4.9 it is replaced by project-staging-app.yaml and project-production-app.yaml: delete this Application then.
 # Put YOUR repository URL below, then: kubectl apply -n argocd -f argocd/project-app.yaml
 apiVersion: argoproj.io/v1alpha1
 kind: Application

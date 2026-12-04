@@ -1,0 +1,22 @@
+# 4.9: Argo CD Application for the staging environment (namespace staging).
+# Put YOUR repository URL below, then: kubectl apply -n argocd -f argocd/project-staging-app.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: project-staging
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/YOUR-GITHUB-USER/YOUR-REPO.git
+    targetRevision: main
+    path: gitops/project/overlays/staging
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

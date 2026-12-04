@@ -1,0 +1,40 @@
+# 4.9: production only. Every night the todo database is dumped to a backup volume.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-backup-claim
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: db-backup
+spec:
+  schedule: "0 2 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: backup
+              image: postgres:16-alpine
+              command: ["sh", "-c", "pg_dump -h postgres-svc -U postgres postgres > /backup/todos-$(date +%Y-%m-%d).sql && ls -l /backup"]
+              env:
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: project-db-secret
+                      key: POSTGRES_PASSWORD
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: backup
+              persistentVolumeClaim:
+                claimName: db-backup-claim

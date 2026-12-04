@@ -1,0 +1,40 @@
+# 4.9: staging environment. Every commit to main is deployed here (namespace "staging").
+# Differences from production: the broadcaster only logs (no WEBHOOK_URL), and there is no database backup.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: staging
+resources:
+  - ../../base
+patches:
+  # The local PersistentVolume is cluster-wide; each environment uses its own dynamic volume instead.
+  - target: { kind: PersistentVolume, name: project-pv }
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: PersistentVolume
+      metadata:
+        name: project-pv
+  - target: { kind: PersistentVolumeClaim, name: project-claim }
+    patch: |-
+      - op: replace
+        path: /spec/storageClassName
+        value: local-path
+  - target: { kind: Ingress, name: todo-app-ingress }
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: staging.todo.localhost
+  # Broadcaster in staging: no webhook, so it only logs every message.
+  - target: { kind: Deployment, name: broadcaster-dep }
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/containers/0/env/1
+images:
+  - name: todo-app
+    newTag: "4.5"
+  - name: todo-backend
+    newTag: "4.6"
+  - name: todo-cron
+    newTag: "2.9"
+  - name: broadcaster
+    newTag: "4.6"
