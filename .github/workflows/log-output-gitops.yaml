@@ -1,0 +1,49 @@
+# 4.7: GitOps for the Log output app. A commit that touches log_output/ builds new images,
+# pushes them to Docker Hub, writes the new tags into log_output/kustomization.yaml and commits
+# that change. Argo CD (argocd/log-output-app.yaml) sees the commit and updates the cluster.
+# Needs repository secrets (yours): DOCKERHUB_USERNAME and DOCKERHUB_TOKEN.
+name: Log output GitOps
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "log_output/reader/**"
+      - "log_output/writer/**"
+      - ".github/workflows/log-output-gitops.yaml"
+
+permissions:
+  contents: write   # the job commits the new image tags back to the repository
+
+jobs:
+  build-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push images (tag = commit sha)
+        run: |
+          for part in writer reader; do
+            image=${{ secrets.DOCKERHUB_USERNAME }}/log-output-$part:${GITHUB_SHA}
+            docker build --tag $image ./log_output/$part
+            docker push $image
+          done
+
+      - uses: imranismail/setup-kustomize@v2
+
+      - name: Point the kustomization at the new images
+        working-directory: log_output
+        run: |
+          kustomize edit set image log-output-writer=${{ secrets.DOCKERHUB_USERNAME }}/log-output-writer:${GITHUB_SHA}
+          kustomize edit set image log-output-reader=${{ secrets.DOCKERHUB_USERNAME }}/log-output-reader:${GITHUB_SHA}
+
+      # The commit only changes log_output/kustomization.yaml, which is not in the trigger paths, so it does not loop.
+      - uses: EndBug/add-and-commit@v9
+        with:
+          add: "log_output/kustomization.yaml"
+          message: "Log output: new images ${{ github.sha }}"

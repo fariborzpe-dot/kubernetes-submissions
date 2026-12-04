@@ -1,0 +1,16 @@
+# 4.7: Argo CD deploys this folder. The GitHub workflow below changes the image tags here
+# on every commit to log_output/, and Argo CD notices the change and syncs the cluster.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - manifests/configmap.yaml
+  - manifests/deployment.yaml
+  - manifests/service.yaml
+  - manifests/ingress.yaml
+images:
+  - name: log-output-writer
+    newName: log-output-writer
+    newTag: "1.10"
+  - name: log-output-reader
+    newName: log-output-reader
+    newTag: "4.1"

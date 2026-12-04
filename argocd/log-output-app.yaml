@@ -1,0 +1,25 @@
+# 4.7: Argo CD Application for the Log output app.
+# Install Argo CD once (your step, on your cluster):
+#   kubectl create namespace argocd
+#   kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+# Then put YOUR repository URL below and: kubectl apply -n argocd -f argocd/log-output-app.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: log-output
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/YOUR-GITHUB-USER/YOUR-REPO.git
+    targetRevision: main
+    path: log_output
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: exercises
+  syncPolicy:
+    automated:
+      prune: true      # resources removed from git are removed from the cluster
+      selfHeal: true   # manual changes in the cluster are reverted to what git says
+    syncOptions:
+      - CreateNamespace=true
