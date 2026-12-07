@@ -1,5 +1,5 @@
 # 5.7: Ping-pong as a Knative Service (serverless): Knative scales it to zero when idle
-# and starts it on the first request. Delete the old ping-pong Deployment and Service first:
+# and starts it on the first request. The image name starts with dev.local because Knative looks up the image digest in the registry and skips that for dev.local (a local image has no registry). Load it with: docker tag ping-pong:4.1 dev.local/ping-pong:4.1 && k3d image import dev.local/ping-pong:4.1 Delete the old ping-pong Deployment and Service first:
 #   kubectl delete -n exercises deployment ping-pong-dep service ping-pong-svc
 apiVersion: serving.knative.dev/v1
 kind: Service
@@ -13,7 +13,7 @@ spec:
         autoscaling.knative.dev/min-scale: "0"
     spec:
       containers:
-        - image: ping-pong:4.1
+        - image: dev.local/ping-pong:4.1
           imagePullPolicy: IfNotPresent
           # Knative sets PORT itself from containerPort, so PORT is not set here.
           ports:
