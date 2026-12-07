@@ -8,3 +8,9 @@ spec:
           env:
             - name: PINGPONG_URL
               value: http://ping-pong.exercises.svc.cluster.local/pings
+          # The 4.1 readiness probe calls ping-pong every 5 s, which would keep it awake and
+          # stop it scaling to zero. Check only that this container itself answers.
+          readinessProbe:
+            httpGet: null
+            tcpSocket:
+              port: 3000
