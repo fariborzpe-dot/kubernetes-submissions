@@ -63,3 +63,10 @@ k3d image import todo-backend:2.2
 After each exercise works on your Mac:
 - Make a GitHub release whose tag is the exercise number (e.g. `1.1`).
 - Submit the release link on the course page.
+
+## Notes from the local check (7 Dec 2026)
+- 1.4: if you made the Deployment with `kubectl create deployment todo-app-dep` in 1.2, run `kubectl delete deployment todo-app-dep` first; `kubectl apply` cannot change the selector.
+- 1.11 to 2.3: volumes/persistentvolume.yaml pins the volume to the node named `k3d-k3s-default-agent-0`. Use `k3d cluster create -a 2` as above (the node has that name). On any other cluster change the name in the file.
+- 2.1 and 2.3: apply `volumes/` too (the ping-pong Deployment still mounts the claim at that tag). If you delete a namespace that held the claim, delete the old PersistentVolume (`kubectl delete pv shared-pv`) and apply `volumes/` again, because the volume stays "Released".
+- 2.9: Wikipedia rejects requests without a User-Agent (HTTP 429), so the script sends one.
+- 5.1: use `kubectl get dummysites` (the short name `ds` belongs to DaemonSets).
