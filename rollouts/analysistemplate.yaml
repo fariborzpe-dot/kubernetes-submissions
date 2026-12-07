@@ -1,4 +1,4 @@
-# 4.4: Argo Rollouts analysis. Every minute for 5 minutes, sum the CPU usage rate of all
+# 4.4: Argo Rollouts analysis. (The rate window is 2m: Prometheus scrapes every 1m by default, and a 1m window then returns no data.) Every minute for 5 minutes, sum the CPU usage rate of all
 # containers in the namespace. If it goes above 0.5 CPU cores, the analysis fails and the
 # rollout is reverted automatically. (The limit is a chosen hardcoded value; lower it, e.g. to
 # 0.0001, to test that a too-low value stops the update.)
@@ -19,4 +19,4 @@ spec:
           # Address of the Prometheus server installed with Helm in "monitoring".
           address: http://prom-prometheus-server.monitoring.svc.cluster.local
           query: |
-            sum(rate(container_cpu_usage_seconds_total{namespace="exercises", container!=""}[1m]))
+            sum(rate(container_cpu_usage_seconds_total{namespace="exercises", container!=""}[2m]))
