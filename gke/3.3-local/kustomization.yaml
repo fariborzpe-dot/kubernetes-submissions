@@ -1,0 +1,24 @@
+# Exercises 3.3 and 3.4 on a LOCAL cluster (k3d or k3s without Traefik, with Envoy Gateway installed).
+# Same Gateway and HTTPRoute as gke/3.3, but with the GatewayClass "eg" and without the
+# GKE-only HealthCheckPolicy. See gke/3.3-local/README.md for the install steps.
+#   kubectl apply -k gke/3.3-local
+resources:
+  - ../3.3
+  - gatewayclass.yaml
+patches:
+  - target:
+      kind: Gateway
+      name: dwk-gateway
+    patch: |-
+      - op: replace
+        path: /spec/gatewayClassName
+        value: eg
+  - target:
+      kind: HealthCheckPolicy
+      name: ping-pong-health
+    patch: |-
+      $patch: delete
+      apiVersion: networking.gke.io/v1
+      kind: HealthCheckPolicy
+      metadata:
+        name: ping-pong-health
