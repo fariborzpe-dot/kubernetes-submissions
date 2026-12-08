@@ -12,19 +12,21 @@ Push them with: `docker build --platform linux/amd64 -t <that-name> <folder>` an
 
 | | DBaaS (e.g. Cloud SQL) | DIY (Postgres StatefulSet + disk) |
 |---|---|---|
-| Setting up | A few clicks or one gcloud command; networking and users to configure | Our own manifests (StatefulSet, Service, Secret, PVC); we already have them |
-| Cost | Paid per instance hour even when idle; usually more expensive | Only the cluster's nodes and disk; cheaper for small apps |
-| Maintenance | Google patches, upgrades and monitors the database | We upgrade Postgres, watch disk space and fix problems ourselves |
-| Backups | Automatic daily backups and point-in-time recovery, restore with one click | We must build them (exercise 3.10 CronJob) and test restores ourselves |
-| Availability | High-availability option with automatic failover | One replica; if the node or disk fails, the app is down until fixed |
-| Control | Limited (no superuser, fixed extensions) | Full control over version, settings and extensions |
+| Setting up (work) | Create an instance (console or one gcloud command), create the database and user, decide how the pods connect (private IP or the Cloud SQL Auth Proxy as a sidecar), put the password in a Secret. About an hour the first time. | Our own manifests: StatefulSet, headless Service, Secret, PersistentVolumeClaim. We already have them from part 2 and GKE makes the disk by itself. Minutes. |
+| Setting up (cost) | Billed per hour while the instance exists, even if nobody uses it, plus storage and backups. The smallest instance costs more than the disk of a small Postgres pod. Check the Google pricing calculator for the current numbers. | No extra price except the disk (a few cents per GB per month) and the CPU and memory the pod takes from our nodes. |
+| Maintenance | Google patches the operating system and Postgres minor versions in a maintenance window, watches disk and memory, and can grow storage automatically. Major version upgrades are a button, but still need testing. | We do it: update the image, plan the downtime, resize the volume, watch the disk, and fix a crashed pod or corrupt data ourselves. |
+| Backups | Automatic daily backups and point in time recovery (restore to any second in the last days). Restore is a few clicks or one gcloud command. | Nothing by default. We build it: the CronJob with pg_dump to a bucket (exercise 3.10) and/or disk snapshots. We must also test restores ourselves. A restore is `psql < dump.sql` into a new database (it works, but it is manual and only as new as the last dump, up to 24 hours old). |
+| Availability | High availability option: a standby in another zone with automatic failover. | One replica on one disk. If the node or zone fails, the app has no database until Kubernetes starts the pod again. |
+| Control | Limited: no superuser, a fixed list of extensions and settings. | Full: any version, extension and setting. |
+| Lock in | Cloud SQL is Google specific (connection method, users, backups). Moving out means a dump and restore. | The same manifests run on any Kubernetes. |
 
-In short: DBaaS costs more money but much less work and risk; DIY costs less money but more of our own time and responsibility.
+In short: DBaaS costs more money but much less work and risk, and its backups are the biggest gain. DIY is cheaper and portable, but backups, upgrades and failure handling are our own job. For a small hobby app DIY with the 3.10 backup is enough. For an app where losing a day of data is a problem, use DBaaS.
 
 ## Your steps for chapter 4 (all need your Google Cloud account and your approval for the card)
 1. Create a Google Cloud project and enable billing (free trial credit). **Only after you approve.**
-2. `gcloud container clusters create dwk-cluster --zone=europe-north1-b --cluster-version=latest --disk-size=32 --num-nodes=3 --machine-type=e2-micro`
-   (the course's suggested size; check the course page for the current recommendation).
+2. `gcloud services enable container.googleapis.com`, then
+   `gcloud container clusters create dwk-cluster --zone=europe-north1-b --cluster-version=1.36 --disk-size=32 --num-nodes=4 --machine-type=e2-small`
+   (the size and version from the course page; e2-micro is too small for this project).
 3. Create Artifact Registry repo `dwk` in europe-north1 and push the images (see top of this file).
 4. 3.1 `kubectl apply -k gke/3.1`, 3.2 `kubectl apply -k gke/3.2`, 3.3-3.4 `kubectl apply -k gke/3.3`.
 5. 3.5 `kubectl apply -k gke/project`.
